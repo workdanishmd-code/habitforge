@@ -1,0 +1,2295 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" id="meta-theme" content="#0b0b0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HabitForge">
+<meta name="description" content="Forge unbreakable habits — offline-first tracker with voice, tasks, and reminders">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>HabitForge</title>
+<style>
+/* ═══════════════════════════════════════════
+   DESIGN TOKENS & RESET
+═══════════════════════════════════════════ */
+:root {
+  --bg:       #0b0b0b;
+  --bg2:      #111111;
+  --surface:  #161616;
+  --surface2: #1f1f1f;
+  --border:   #2a2a2a;
+  --border2:  #333333;
+  --amber:    #f59e0b;
+  --amber2:   #d97706;
+  --amber3:   #fde68a;
+  --blue:     #6366f1;
+  --green:    #10b981;
+  --red:      #ef4444;
+  --orange:   #f97316;
+  --purple:   #a855f7;
+  --cyan:     #06b6d4;
+  --pink:     #ec4899;
+  --txt:      #f4f4f5;
+  --txt2:     #a1a1aa;
+  --txt3:     #52525b;
+  --h:        56px;
+  --nav:      68px;
+  --r:        12px;
+  --r2:       8px;
+  --r3:       20px;
+  --ease:     cubic-bezier(.4,0,.2,1);
+  --shadow:   0 8px 32px rgba(0,0,0,.6);
+  --glow:     0 0 24px rgba(245,158,11,.25);
+}
+[data-theme="light"] {
+  --bg:      #f0ede8;
+  --bg2:     #e8e4df;
+  --surface: #ffffff;
+  --surface2:#f5f2ee;
+  --border:  #ddd9d4;
+  --border2: #ccc8c3;
+  --txt:     #18181b;
+  --txt2:    #52525b;
+  --txt3:    #a1a1aa;
+  --shadow:  0 4px 24px rgba(0,0,0,.1);
+  --glow:    0 0 24px rgba(245,158,11,.15);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;-webkit-tap-highlight-color:transparent}
+body{
+  background:var(--bg);
+  color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',sans-serif;
+  font-size:15px;
+  line-height:1.5;
+  overscroll-behavior:none;
+}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+button{cursor:pointer;border:none;background:none;color:inherit;font:inherit}
+input,select,textarea{
+  font:inherit;color:inherit;background:var(--surface2);
+  border:1px solid var(--border);border-radius:var(--r2);
+  padding:10px 12px;width:100%;outline:none;
+  transition:border-color .2s var(--ease);
+}
+input:focus,select:focus,textarea:focus{border-color:var(--amber)}
+select option{background:var(--surface)}
+a{color:var(--amber);text-decoration:none}
+
+/* ═══════════════════════════════════════════
+   APP SHELL
+═══════════════════════════════════════════ */
+#app{
+  display:flex;flex-direction:column;height:100%;
+  max-width:520px;margin:0 auto;
+  position:relative;overflow:hidden;
+}
+
+/* SPLASH */
+#splash{
+  position:fixed;inset:0;z-index:9999;
+  background:var(--bg);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:16px;
+  transition:opacity .5s var(--ease),transform .5s var(--ease);
+}
+#splash.out{opacity:0;transform:scale(1.05);pointer-events:none}
+.splash-icon{font-size:64px;animation:splashPulse 1s ease infinite alternate}
+.splash-title{
+  font-size:28px;font-weight:900;letter-spacing:6px;text-transform:uppercase;
+  background:linear-gradient(135deg,var(--amber),var(--amber3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.splash-sub{font-size:13px;color:var(--txt3);letter-spacing:2px;text-transform:uppercase}
+.splash-bar{
+  width:140px;height:3px;background:var(--border);border-radius:2px;overflow:hidden;margin-top:8px;
+}
+.splash-bar-inner{
+  height:100%;background:var(--amber);border-radius:2px;
+  animation:splashLoad 1.8s var(--ease) forwards;
+}
+@keyframes splashPulse{from{transform:scale(1)}to{transform:scale(1.1)}}
+@keyframes splashLoad{from{width:0}to{width:100%}}
+
+/* HEADER */
+#header{
+  position:relative;z-index:100;
+  height:var(--h);flex-shrink:0;
+  background:var(--bg);
+  display:flex;align-items:center;
+  padding:0 16px;gap:12px;
+  border-bottom:1px solid var(--border);
+}
+.logo{
+  flex:1;font-size:18px;font-weight:900;letter-spacing:3px;
+  text-transform:uppercase;
+  background:linear-gradient(90deg,var(--amber),var(--amber3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.header-btns{display:flex;gap:8px}
+.icon-btn{
+  width:36px;height:36px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--surface);font-size:16px;
+  transition:background .2s var(--ease),transform .1s;
+  flex-shrink:0;
+}
+.icon-btn:active{transform:scale(.9)}
+
+/* MAIN */
+#main{
+  flex:1;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:8px;
+}
+
+/* BOTTOM NAV */
+#bottom-nav{
+  flex-shrink:0;height:var(--nav);
+  background:var(--surface);
+  border-top:1px solid var(--border);
+  display:flex;align-items:center;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.nav-btn{
+  flex:1;height:100%;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:3px;
+  color:var(--txt3);font-size:10px;font-weight:600;
+  letter-spacing:.5px;text-transform:uppercase;
+  transition:color .2s var(--ease);
+  position:relative;
+}
+.nav-btn.active{color:var(--amber)}
+.nav-btn.active::before{
+  content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:24px;height:2px;background:var(--amber);border-radius:0 0 2px 2px;
+}
+.nav-icon{font-size:20px;line-height:1}
+.nav-btn:active{opacity:.7}
+
+/* TABS */
+.tab{display:none;padding:0 16px 16px;animation:fadeIn .2s var(--ease)}
+.tab.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ═══════════════════════════════════════════
+   TYPOGRAPHY & SECTION HEADERS
+═══════════════════════════════════════════ */
+.section-title{
+  font-size:10px;font-weight:700;letter-spacing:2px;
+  text-transform:uppercase;color:var(--txt3);
+  margin:20px 0 10px;
+  display:flex;align-items:center;gap:8px;
+}
+.section-title::after{
+  content:'';flex:1;height:1px;background:var(--border);
+}
+.tab-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:18px 0 14px;
+  border-bottom:1px solid var(--border);margin-bottom:16px;
+}
+.tab-title{
+  font-size:22px;font-weight:900;letter-spacing:2px;text-transform:uppercase;
+}
+
+/* ═══════════════════════════════════════════
+   BUTTONS
+═══════════════════════════════════════════ */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:9px 18px;border-radius:var(--r2);font-size:14px;font-weight:600;
+  transition:all .15s var(--ease);letter-spacing:.3px;
+}
+.btn:active{transform:scale(.96)}
+.btn-primary{
+  background:var(--amber);color:#000;
+}
+.btn-primary:hover{background:var(--amber3)}
+.btn-secondary{
+  background:var(--surface2);color:var(--txt);
+  border:1px solid var(--border2);
+}
+.btn-ghost{
+  background:transparent;color:var(--txt2);
+  border:1px solid var(--border);
+}
+.btn-danger{background:var(--red);color:#fff}
+.btn-icon{
+  width:36px;height:36px;border-radius:var(--r2);padding:0;
+  background:var(--surface2);border:1px solid var(--border);
+  display:inline-flex;align-items:center;justify-content:center;font-size:16px;
+  transition:all .15s var(--ease);
+}
+.btn-icon:active{transform:scale(.9)}
+.btn-sm{padding:6px 12px;font-size:13px}
+.btn-add{
+  background:var(--amber);color:#000;
+  border-radius:var(--r2);padding:7px 16px;
+  font-size:14px;font-weight:700;
+  display:flex;align-items:center;gap:4px;
+}
+.btn-add:active{transform:scale(.95)}
+
+/* ═══════════════════════════════════════════
+   CARDS
+═══════════════════════════════════════════ */
+.card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:14px;
+  margin-bottom:10px;
+  transition:border-color .2s var(--ease);
+}
+.card:hover{border-color:var(--border2)}
+.card-row{display:flex;align-items:flex-start;gap:12px}
+.card-body{flex:1;min-width:0}
+.card-name{font-size:15px;font-weight:600;margin-bottom:2px;word-break:break-word}
+.card-meta{font-size:12px;color:var(--txt2)}
+.card-actions{display:flex;gap:6px;align-items:center;flex-shrink:0}
+
+/* ═══════════════════════════════════════════
+   HOME TAB
+═══════════════════════════════════════════ */
+.home-hero{padding:20px 0 12px;text-align:center}
+.home-date{font-size:13px;color:var(--txt3);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}
+.home-greeting{font-size:24px;font-weight:800;letter-spacing:-0.5px}
+.home-greeting span{
+  background:linear-gradient(135deg,var(--amber),var(--amber3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+
+/* Ring chart */
+.ring-wrap{
+  display:flex;flex-direction:column;align-items:center;
+  padding:8px 0 16px;position:relative;
+}
+.ring-canvas-wrap{position:relative;display:inline-flex}
+#ring-canvas{display:block}
+.ring-label{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+}
+.ring-pct{font-size:28px;font-weight:900;color:var(--amber);line-height:1}
+.ring-sub{font-size:11px;color:var(--txt3);letter-spacing:1px;text-transform:uppercase;margin-top:2px}
+
+/* Stats row */
+.stats-row{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px;
+}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:12px;text-align:center;
+}
+.stat-val{font-size:22px;font-weight:800;color:var(--amber);line-height:1;margin-bottom:3px}
+.stat-label{font-size:10px;color:var(--txt3);text-transform:uppercase;letter-spacing:1px}
+
+/* Habit quick row */
+.habit-quick{
+  display:flex;align-items:center;gap:12px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:12px 14px;margin-bottom:8px;
+  transition:border-color .2s;
+}
+.habit-quick.done{border-color:var(--green);opacity:.7}
+.habit-color-dot{
+  width:10px;height:10px;border-radius:50%;flex-shrink:0;
+}
+.habit-quick-name{flex:1;font-size:14px;font-weight:500}
+.habit-quick-streak{font-size:12px;color:var(--txt2)}
+.habit-check{
+  width:26px;height:26px;border-radius:50%;
+  border:2px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;flex-shrink:0;
+  transition:all .2s var(--ease);
+  background:transparent;
+}
+.habit-check.checked{
+  background:var(--green);border-color:var(--green);color:#fff;
+  animation:pop .25s var(--ease);
+}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.35)}100%{transform:scale(1)}}
+
+/* Task quick row */
+.task-quick{
+  display:flex;align-items:center;gap:10px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:11px 14px;margin-bottom:8px;
+}
+.priority-dot{
+  width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:3px;
+}
+.task-quick-name{flex:1;font-size:14px;font-weight:500}
+.task-quick-due{font-size:11px;color:var(--txt3)}
+.task-quick.done .task-quick-name{text-decoration:line-through;opacity:.5}
+
+/* ═══════════════════════════════════════════
+   HABITS TAB
+═══════════════════════════════════════════ */
+.habit-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:14px;margin-bottom:10px;
+  transition:border-color .2s var(--ease);
+  position:relative;overflow:hidden;
+}
+.habit-card::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+  border-radius:2px 0 0 2px;
+}
+.habit-card-top{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px}
+.habit-info{flex:1;min-width:0}
+.habit-name-row{
+  display:flex;align-items:center;gap:8px;margin-bottom:3px;
+}
+.habit-name{font-size:16px;font-weight:700}
+.habit-streak-badge{
+  font-size:11px;font-weight:700;padding:2px 7px;
+  border-radius:20px;background:rgba(245,158,11,.15);
+  color:var(--amber);letter-spacing:.3px;
+  display:flex;align-items:center;gap:3px;
+  flex-shrink:0;
+}
+.habit-desc{font-size:12px;color:var(--txt2)}
+.habit-check-big{
+  width:32px;height:32px;border-radius:50%;
+  border:2px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;flex-shrink:0;
+  transition:all .2s var(--ease);
+}
+.habit-check-big.checked{
+  background:var(--green);border-color:var(--green);color:#fff;
+  animation:pop .25s var(--ease);
+}
+.habit-chart-row{
+  display:flex;gap:4px;align-items:flex-end;margin-bottom:8px;
+}
+.habit-day-bar-wrap{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+}
+.habit-day-bar{
+  width:100%;border-radius:3px;
+  transition:height .3s var(--ease),background .3s var(--ease);
+}
+.habit-day-label{font-size:9px;color:var(--txt3)}
+.habit-card-footer{
+  display:flex;align-items:center;justify-content:space-between;
+  border-top:1px solid var(--border);padding-top:10px;
+}
+.habit-freq{font-size:11px;color:var(--txt3);text-transform:uppercase;letter-spacing:.5px}
+.habit-actions{display:flex;gap:6px}
+.habit-action-btn{
+  font-size:13px;color:var(--txt2);padding:4px 8px;border-radius:var(--r2);
+  background:var(--surface2);border:1px solid var(--border);
+  transition:all .15s;
+}
+.habit-action-btn:hover{color:var(--txt);border-color:var(--border2)}
+
+/* Color swatches */
+.color-swatches{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.color-swatch{
+  width:28px;height:28px;border-radius:50%;cursor:pointer;
+  border:2px solid transparent;transition:all .15s var(--ease);
+}
+.color-swatch.selected{border-color:#fff;transform:scale(1.2)}
+
+/* ═══════════════════════════════════════════
+   TASKS TAB
+═══════════════════════════════════════════ */
+.filter-row{
+  display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;padding-bottom:2px;
+  scrollbar-width:none;
+}
+.filter-row::-webkit-scrollbar{display:none}
+.filter-btn{
+  padding:5px 14px;border-radius:20px;font-size:12px;font-weight:600;
+  background:var(--surface);border:1px solid var(--border);
+  color:var(--txt2);white-space:nowrap;
+  transition:all .15s var(--ease);flex-shrink:0;
+}
+.filter-btn.active{
+  background:var(--amber);border-color:var(--amber);color:#000;
+}
+
+.task-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:13px 14px;margin-bottom:8px;
+  display:flex;align-items:flex-start;gap:12px;
+  transition:all .2s var(--ease);
+}
+.task-card.done{opacity:.5}
+.task-card.done .task-title{text-decoration:line-through}
+.task-checkbox{
+  width:22px;height:22px;border-radius:6px;
+  border:2px solid var(--border2);flex-shrink:0;margin-top:1px;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .2s var(--ease);font-size:12px;
+}
+.task-checkbox.checked{background:var(--green);border-color:var(--green);color:#fff;animation:pop .2s}
+.task-body{flex:1;min-width:0}
+.task-title{font-size:14px;font-weight:600;margin-bottom:3px;word-break:break-word}
+.task-meta-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.priority-badge{
+  font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;
+  text-transform:uppercase;letter-spacing:.5px;
+}
+.priority-high{background:rgba(239,68,68,.15);color:var(--red)}
+.priority-med{background:rgba(249,115,22,.15);color:var(--orange)}
+.priority-low{background:rgba(16,185,129,.15);color:var(--green)}
+.due-badge{font-size:11px;color:var(--txt2)}
+.due-overdue{color:var(--red)!important}
+.due-today{color:var(--orange)!important}
+.task-btns{display:flex;gap:4px;flex-shrink:0}
+.task-btn{
+  width:28px;height:28px;border-radius:var(--r2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;background:var(--surface2);border:1px solid var(--border);
+  transition:all .15s;
+}
+.task-btn:active{transform:scale(.9)}
+
+/* ═══════════════════════════════════════════
+   REMINDERS TAB
+═══════════════════════════════════════════ */
+.notif-banner{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:12px 14px;margin-bottom:14px;
+  font-size:13px;color:var(--txt2);
+  display:flex;align-items:center;gap:10px;
+}
+.notif-banner.ok{border-color:var(--green);color:var(--green)}
+.notif-banner.warn{border-color:var(--orange);color:var(--orange)}
+.notif-banner.err{border-color:var(--red);color:var(--red)}
+
+.reminder-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:14px;margin-bottom:8px;
+  display:flex;align-items:center;gap:12px;
+}
+.reminder-time{
+  font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;
+  letter-spacing:-1px;min-width:72px;
+}
+.reminder-ampm{font-size:13px;color:var(--txt2);font-weight:400}
+.reminder-info{flex:1;min-width:0}
+.reminder-title{font-size:14px;font-weight:600;margin-bottom:2px}
+.reminder-repeat{font-size:11px;color:var(--txt3);text-transform:uppercase;letter-spacing:.5px}
+.reminder-actions{display:flex;gap:8px;align-items:center}
+/* Toggle switch */
+.toggle{display:inline-flex;align-items:center;cursor:pointer;gap:8px;flex-shrink:0}
+.toggle input{display:none}
+.toggle-track{
+  width:40px;height:22px;background:var(--border2);border-radius:11px;
+  position:relative;transition:background .2s var(--ease);flex-shrink:0;
+}
+.toggle input:checked + .toggle-track{background:var(--amber)}
+.toggle-thumb{
+  width:18px;height:18px;border-radius:50%;
+  background:#fff;position:absolute;top:2px;left:2px;
+  transition:transform .2s var(--ease);
+  box-shadow:0 1px 4px rgba(0,0,0,.3);
+}
+.toggle input:checked ~ .toggle-track .toggle-thumb,
+.toggle input:checked + .toggle-track + .toggle-thumb{transform:translateX(18px)}
+/* Ugh, let me fix the toggle structure */
+.toggle-wrap{
+  width:40px;height:22px;border-radius:11px;background:var(--border2);
+  position:relative;cursor:pointer;transition:background .2s;flex-shrink:0;
+}
+.toggle-wrap.on{background:var(--amber)}
+.toggle-wrap::after{
+  content:'';width:18px;height:18px;border-radius:50%;background:#fff;
+  position:absolute;top:2px;left:2px;
+  box-shadow:0 1px 4px rgba(0,0,0,.3);
+  transition:transform .2s var(--ease);
+}
+.toggle-wrap.on::after{transform:translateX(18px)}
+
+/* ═══════════════════════════════════════════
+   VOICE TAB
+═══════════════════════════════════════════ */
+.voice-hero{
+  display:flex;flex-direction:column;align-items:center;
+  padding:24px 0 20px;gap:16px;
+}
+.voice-orb-wrap{position:relative}
+.voice-orb{
+  width:120px;height:120px;border-radius:50%;
+  background:var(--surface);border:2px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;
+  transition:all .3s var(--ease);
+  cursor:pointer;
+}
+.voice-orb.recording{
+  border-color:var(--red);
+  box-shadow:0 0 0 0 rgba(239,68,68,.4);
+  animation:voicePulse 1.2s ease infinite;
+}
+.voice-orb.processing{border-color:var(--amber);animation:voiceSpin 1s linear infinite}
+@keyframes voicePulse{
+  0%{box-shadow:0 0 0 0 rgba(239,68,68,.4)}
+  70%{box-shadow:0 0 0 24px rgba(239,68,68,0)}
+  100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}
+}
+@keyframes voiceSpin{to{box-shadow:0 0 0 2px var(--amber),0 0 0 6px transparent}}
+.mic-btn{
+  font-size:40px;background:none;border:none;cursor:pointer;
+  transition:transform .15s var(--ease);line-height:1;
+}
+.mic-btn:active{transform:scale(.9)}
+.voice-status{
+  font-size:13px;color:var(--txt2);text-align:center;letter-spacing:.5px;
+  min-height:20px;
+}
+.transcript-box{
+  width:100%;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:14px;min-height:80px;
+  position:relative;
+}
+.transcript-label{font-size:10px;color:var(--txt3);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.transcript-text{font-size:15px;color:var(--txt);line-height:1.6}
+.transcript-placeholder{font-size:14px;color:var(--txt3);font-style:italic}
+.voice-btns{display:flex;gap:8px;width:100%;flex-wrap:wrap;justify-content:center}
+
+/* Voice note card */
+.vnote-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:13px 14px;margin-bottom:8px;
+}
+.vnote-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+.vnote-icon{font-size:22px;flex-shrink:0}
+.vnote-body{flex:1;min-width:0}
+.vnote-title{font-size:14px;font-weight:600;margin-bottom:2px}
+.vnote-transcript{font-size:12px;color:var(--txt2);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vnote-date{font-size:11px;color:var(--txt3)}
+.vnote-audio{width:100%;height:32px;margin-bottom:8px;border-radius:var(--r2);accent-color:var(--amber)}
+.vnote-actions{display:flex;gap:6px;justify-content:flex-end}
+
+/* Audio waveform bars (animated) */
+.waveform{
+  display:flex;gap:3px;align-items:center;height:30px;
+  justify-content:center;opacity:0;transition:opacity .3s;
+}
+.waveform.active{opacity:1}
+.wave-bar{
+  width:4px;background:var(--red);border-radius:2px;
+  animation:waveBounce 0.5s ease infinite alternate;
+}
+.wave-bar:nth-child(2){animation-delay:.1s}
+.wave-bar:nth-child(3){animation-delay:.2s;height:20px}
+.wave-bar:nth-child(4){animation-delay:.15s}
+.wave-bar:nth-child(5){animation-delay:.05s}
+@keyframes waveBounce{from{height:6px}to{height:24px}}
+
+/* ═══════════════════════════════════════════
+   SETTINGS TAB
+═══════════════════════════════════════════ */
+.settings-group{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);overflow:hidden;margin-bottom:16px;
+}
+.settings-group-title{
+  font-size:10px;font-weight:700;letter-spacing:2px;
+  text-transform:uppercase;color:var(--txt3);
+  padding:12px 14px 8px;
+}
+.setting-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 14px;border-top:1px solid var(--border);
+  font-size:14px;
+}
+.setting-row:first-of-type{border-top:none}
+.setting-label{color:var(--txt)}
+.setting-value{color:var(--txt2);font-size:13px}
+.settings-btn{
+  display:flex;align-items:center;gap:10px;
+  width:100%;padding:13px 14px;
+  border-top:1px solid var(--border);
+  font-size:14px;font-weight:500;text-align:left;
+  transition:background .15s;
+}
+.settings-btn:hover{background:var(--surface2)}
+.settings-btn.danger{color:var(--red)}
+.settings-btn .btn-icon-inline{font-size:18px;width:24px;text-align:center}
+
+/* ═══════════════════════════════════════════
+   MODAL
+═══════════════════════════════════════════ */
+.modal-overlay{
+  position:fixed;inset:0;z-index:500;
+  background:rgba(0,0,0,.7);backdrop-filter:blur(4px);
+  display:flex;align-items:flex-end;justify-content:center;
+  padding:0;opacity:0;pointer-events:none;
+  transition:opacity .2s var(--ease);
+}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal-box{
+  background:var(--surface);
+  border-radius:var(--r) var(--r) 0 0;
+  width:100%;max-width:520px;
+  max-height:90vh;overflow-y:auto;
+  transform:translateY(100%);
+  transition:transform .25s var(--ease);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.modal-overlay.open .modal-box{transform:translateY(0)}
+.modal-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 20px 12px;border-bottom:1px solid var(--border);
+  position:sticky;top:0;background:var(--surface);z-index:1;
+}
+.modal-title{font-size:17px;font-weight:700}
+.modal-close{
+  width:32px;height:32px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--surface2);color:var(--txt2);font-size:16px;
+  transition:all .15s;
+}
+.modal-close:hover{background:var(--border2)}
+.modal-body{padding:16px 20px}
+.modal-footer{
+  padding:12px 20px 16px;border-top:1px solid var(--border);
+  display:flex;gap:8px;justify-content:flex-end;
+  position:sticky;bottom:0;background:var(--surface);
+}
+.form-group{margin-bottom:14px}
+.form-label{
+  font-size:12px;font-weight:600;color:var(--txt2);
+  letter-spacing:.5px;text-transform:uppercase;
+  display:block;margin-bottom:6px;
+}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* ═══════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════ */
+#toast-wrap{
+  position:fixed;top:calc(var(--h) + 8px);left:50%;transform:translateX(-50%);
+  z-index:800;display:flex;flex-direction:column;gap:6px;
+  pointer-events:none;width:calc(100% - 32px);max-width:400px;
+}
+.toast{
+  background:var(--surface2);border:1px solid var(--border2);
+  border-radius:var(--r);padding:11px 16px;
+  font-size:13px;font-weight:500;
+  display:flex;align-items:center;gap:10px;
+  box-shadow:var(--shadow);
+  animation:toastIn .25s var(--ease) forwards;
+}
+.toast.out{animation:toastOut .25s var(--ease) forwards}
+.toast.success{border-color:var(--green);color:var(--green)}
+.toast.error{border-color:var(--red);color:var(--red)}
+.toast.warning{border-color:var(--orange);color:var(--orange)}
+@keyframes toastIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+@keyframes toastOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-10px)}}
+
+/* ═══════════════════════════════════════════
+   EMPTY STATES
+═══════════════════════════════════════════ */
+.empty-state{
+  text-align:center;padding:40px 20px;color:var(--txt3);
+}
+.empty-icon{font-size:40px;margin-bottom:10px;opacity:.5}
+.empty-text{font-size:14px;margin-bottom:12px}
+
+/* ═══════════════════════════════════════════
+   MISC UTILITIES
+═══════════════════════════════════════════ */
+.hidden{display:none!important}
+.flex{display:flex}.flex-1{flex:1}.gap-8{gap:8px}.gap-12{gap:12px}
+.mt-8{margin-top:8px}.mt-16{margin-top:16px}
+.text-center{text-align:center}
+.text-amber{color:var(--amber)}
+.text-green{color:var(--green)}
+.text-red{color:var(--red)}
+.fw-bold{font-weight:700}
+.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+hr.divider{border:none;border-top:1px solid var(--border);margin:12px 0}
+
+/* ═══════════════════════════════════════════
+   PWA INSTALL BANNER
+═══════════════════════════════════════════ */
+#install-banner{
+  position:fixed;bottom:calc(var(--nav) + 12px);left:16px;right:16px;z-index:400;
+  background:var(--surface);border:1px solid var(--amber);border-radius:var(--r);
+  padding:14px;display:flex;align-items:center;gap:12px;
+  box-shadow:var(--shadow);
+  animation:toastIn .3s var(--ease);
+}
+#install-banner.hidden{display:none!important}
+.install-text{flex:1;font-size:13px;line-height:1.4}
+.install-text strong{color:var(--amber);display:block;font-size:14px;margin-bottom:2px}
+
+/* Responsive tweaks for desktop */
+@media(min-width:520px){
+  #app{border-left:1px solid var(--border);border-right:1px solid var(--border)}
+  .modal-overlay{align-items:center;padding:20px}
+  .modal-box{border-radius:var(--r);max-height:85vh}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ═══════ SPLASH ═══════ -->
+<div id="splash">
+  <div class="splash-icon">⚒️</div>
+  <div class="splash-title">HabitForge</div>
+  <div class="splash-sub">Forge Unbreakable Habits</div>
+  <div class="splash-bar"><div class="splash-bar-inner"></div></div>
+</div>
+
+<!-- ═══════ HEADER ═══════ -->
+<header id="header">
+  <span class="logo">⚒ HabitForge</span>
+  <div class="header-btns">
+    <button class="icon-btn" id="btn-notif-req" title="Enable Notifications">🔔</button>
+    <button class="icon-btn" id="btn-theme" title="Toggle Theme">☀️</button>
+  </div>
+</header>
+
+<!-- ═══════ MAIN ═══════ -->
+<main id="main">
+
+  <!-- HOME -->
+  <section id="tab-home" class="tab active">
+    <div class="home-hero">
+      <div class="home-date" id="home-date"></div>
+      <div class="home-greeting">Good morning, <span id="home-greeting-word">Champion</span> 💪</div>
+    </div>
+    <div class="ring-wrap">
+      <div class="ring-canvas-wrap">
+        <canvas id="ring-canvas" width="140" height="140"></canvas>
+        <div class="ring-label">
+          <div class="ring-pct" id="ring-pct">0%</div>
+          <div class="ring-sub">today</div>
+        </div>
+      </div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-val" id="stat-habits">0</div><div class="stat-label">Habits</div></div>
+      <div class="stat-card"><div class="stat-val" id="stat-tasks">0</div><div class="stat-label">Tasks Due</div></div>
+      <div class="stat-card"><div class="stat-val" id="stat-streak">0🔥</div><div class="stat-label">Best Streak</div></div>
+    </div>
+    <div class="section-title">Today's Habits</div>
+    <div id="home-habits"></div>
+    <div class="section-title">Upcoming Tasks</div>
+    <div id="home-tasks"></div>
+  </section>
+
+  <!-- HABITS -->
+  <section id="tab-habits" class="tab">
+    <div class="tab-header">
+      <h2 class="tab-title">Habits</h2>
+      <button class="btn-add" id="btn-add-habit">＋ Add</button>
+    </div>
+    <div id="habits-container"></div>
+  </section>
+
+  <!-- TASKS -->
+  <section id="tab-tasks" class="tab">
+    <div class="tab-header">
+      <h2 class="tab-title">Tasks</h2>
+      <button class="btn-add" id="btn-add-task">＋ Add</button>
+    </div>
+    <div class="filter-row" id="task-filters">
+      <button class="filter-btn active" data-f="all">All</button>
+      <button class="filter-btn" data-f="active">Active</button>
+      <button class="filter-btn" data-f="done">Done</button>
+      <button class="filter-btn" data-f="high">🔴 High</button>
+      <button class="filter-btn" data-f="today">📅 Today</button>
+    </div>
+    <div id="tasks-container"></div>
+  </section>
+
+  <!-- REMINDERS -->
+  <section id="tab-reminders" class="tab">
+    <div class="tab-header">
+      <h2 class="tab-title">Reminders</h2>
+      <button class="btn-add" id="btn-add-reminder">＋ Add</button>
+    </div>
+    <div id="notif-banner-wrap"></div>
+    <div id="reminders-container"></div>
+  </section>
+
+  <!-- VOICE -->
+  <section id="tab-voice" class="tab">
+    <div class="voice-hero">
+      <div class="voice-orb-wrap">
+        <div class="voice-orb" id="voice-orb">
+          <button class="mic-btn" id="btn-mic" aria-label="Toggle recording">🎤</button>
+        </div>
+      </div>
+      <div class="waveform" id="waveform">
+        <div class="wave-bar" style="height:8px"></div>
+        <div class="wave-bar" style="height:14px"></div>
+        <div class="wave-bar" style="height:20px"></div>
+        <div class="wave-bar" style="height:14px"></div>
+        <div class="wave-bar" style="height:8px"></div>
+      </div>
+      <div class="voice-status" id="voice-status">Tap the mic to begin</div>
+      <div class="transcript-box" style="width:calc(100% - 0px)">
+        <div class="transcript-label">Transcript</div>
+        <div id="transcript-text" class="transcript-text">
+          <span class="transcript-placeholder">Your speech will appear here...</span>
+        </div>
+      </div>
+      <div class="voice-btns" id="voice-btns" style="display:none">
+        <button class="btn btn-ghost btn-sm" id="btn-voice-clear">🗑 Clear</button>
+        <button class="btn btn-secondary btn-sm" id="btn-voice-task">➕ As Task</button>
+        <button class="btn btn-secondary btn-sm" id="btn-voice-habit">🔥 As Habit</button>
+        <button class="btn btn-primary btn-sm" id="btn-voice-save">💾 Save Note</button>
+      </div>
+    </div>
+    <div class="section-title">Voice Notes</div>
+    <div id="vnotes-container"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" class="tab">
+    <div class="tab-header"><h2 class="tab-title">Settings</h2></div>
+
+    <div class="settings-group">
+      <div class="settings-group-title">Appearance</div>
+      <div class="setting-row">
+        <span class="setting-label">🌙 Dark Mode</span>
+        <div class="toggle-wrap" id="theme-toggle" onclick="App.toggleTheme()"></div>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-group-title">Notifications</div>
+      <div class="setting-row">
+        <span class="setting-label">🔔 Permission</span>
+        <span class="setting-value" id="notif-perm-status">—</span>
+      </div>
+      <button class="settings-btn" onclick="App.requestNotifPerm()">
+        <span class="btn-icon-inline">🔔</span> Enable Notifications
+      </button>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-group-title">Data Management</div>
+      <button class="settings-btn" id="btn-export" onclick="App.exportData()">
+        <span class="btn-icon-inline">📤</span> Export All Data (JSON)
+      </button>
+      <button class="settings-btn" onclick="document.getElementById('file-input').click()">
+        <span class="btn-icon-inline">📥</span> Import Data (JSON)
+      </button>
+      <button class="settings-btn danger" onclick="App.clearAllData()">
+        <span class="btn-icon-inline">🗑</span> Clear All Data
+      </button>
+      <input type="file" id="file-input" accept=".json" style="display:none" onchange="App.importData(event)">
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-group-title">About</div>
+      <div class="setting-row">
+        <span class="setting-label">Version</span>
+        <span class="setting-value">1.0.0</span>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Storage Used</span>
+        <span class="setting-value" id="storage-used">—</span>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">PWA Installed</span>
+        <span class="setting-value" id="pwa-status">—</span>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Offline</span>
+        <span class="setting-value" id="offline-status">—</span>
+      </div>
+    </div>
+
+    <div style="padding:0 0 24px;text-align:center;color:var(--txt3);font-size:12px;letter-spacing:1px">
+      ⚒ HABITFORGE — 100% Offline · No server · Your data stays on-device
+    </div>
+  </section>
+
+</main><!-- /main -->
+
+<!-- ═══════ BOTTOM NAV ═══════ -->
+<nav id="bottom-nav">
+  <button class="nav-btn active" data-tab="home">
+    <span class="nav-icon">🏠</span><span>Today</span>
+  </button>
+  <button class="nav-btn" data-tab="habits">
+    <span class="nav-icon">🔥</span><span>Habits</span>
+  </button>
+  <button class="nav-btn" data-tab="tasks">
+    <span class="nav-icon">✅</span><span>Tasks</span>
+  </button>
+  <button class="nav-btn" data-tab="reminders">
+    <span class="nav-icon">🔔</span><span>Alerts</span>
+  </button>
+  <button class="nav-btn" data-tab="voice">
+    <span class="nav-icon">🎤</span><span>Voice</span>
+  </button>
+  <button class="nav-btn" data-tab="settings">
+    <span class="nav-icon">⚙️</span><span>More</span>
+  </button>
+</nav>
+
+</div><!-- /app -->
+
+<!-- ═══════ MODAL ═══════ -->
+<div class="modal-overlay" id="modal-overlay" onclick="Modal.handleOverlayClick(event)">
+  <div class="modal-box" id="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">—</div>
+      <button class="modal-close" onclick="Modal.close()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer" id="modal-footer">
+      <button class="btn btn-ghost" onclick="Modal.close()">Cancel</button>
+      <button class="btn btn-primary" id="modal-confirm">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ TOAST ═══════ -->
+<div id="toast-wrap"></div>
+
+<!-- ═══════ INSTALL BANNER ═══════ -->
+<div id="install-banner" class="hidden">
+  <span style="font-size:24px">📲</span>
+  <div class="install-text">
+    <strong>Install HabitForge</strong>
+    Add to Home Screen for offline access &amp; full app experience
+  </div>
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <button class="btn btn-primary btn-sm" id="btn-install">Install</button>
+    <button class="btn btn-ghost btn-sm" onclick="document.getElementById('install-banner').classList.add('hidden')">Later</button>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   HABITFORGE — Main Application
+   100% offline, IndexedDB, Voice, Notifications, PWA
+═══════════════════════════════════════════════════════════════ */
+'use strict';
+
+/* ─────────────────────────────────────────
+   CONSTANTS
+───────────────────────────────────────── */
+const COLORS = ['#f59e0b','#6366f1','#10b981','#ef4444','#f97316','#a855f7','#06b6d4','#ec4899','#84cc16','#14b8a6'];
+const DAYS   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const FREQ_OPTS = [
+  {val:'daily',   label:'Every Day'},
+  {val:'weekdays',label:'Weekdays (Mon–Fri)'},
+  {val:'weekends',label:'Weekends (Sat–Sun)'},
+  {val:'custom',  label:'Custom Days'}
+];
+const REPEAT_OPTS = [
+  {val:'once',    label:'Once'},
+  {val:'daily',   label:'Daily'},
+  {val:'weekdays',label:'Weekdays'},
+  {val:'weekends',label:'Weekends'},
+];
+
+/* ─────────────────────────────────────────
+   INDEXED DB
+───────────────────────────────────────── */
+const DB = (() => {
+  let _db = null;
+  const NAME = 'HabitForge', VER = 2;
+
+  function open() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open(NAME, VER);
+      r.onupgradeneeded = e => {
+        const d = e.target.result;
+        const make = (name, opts, idxs=[]) => {
+          if (!d.objectStoreNames.contains(name)) {
+            const s = d.createObjectStore(name, opts);
+            idxs.forEach(i => s.createIndex(i.name, i.key, i.opts||{}));
+          }
+        };
+        make('habits',    {keyPath:'id', autoIncrement:true},
+             [{name:'archived',key:'archived'}]);
+        make('habitLogs', {keyPath:'id', autoIncrement:true},
+             [{name:'habitId',key:'habitId'},{name:'date',key:'date'}]);
+        make('tasks',     {keyPath:'id', autoIncrement:true},
+             [{name:'priority',key:'priority'},{name:'dueDate',key:'dueDate'},{name:'completed',key:'completed'}]);
+        make('reminders', {keyPath:'id', autoIncrement:true});
+        make('voiceNotes',{keyPath:'id', autoIncrement:true});
+      };
+      r.onsuccess  = e => { _db = e.target.result; res(_db); };
+      r.onerror    = e => rej(e.target.error);
+    });
+  }
+  const run = (store, mode, fn) => new Promise((res,rej) => {
+    try {
+      const tx = _db.transaction(store, mode);
+      const r  = fn(tx.objectStore(typeof store==='string' ? store : store[0]));
+      r.onsuccess = () => res(r.result);
+      r.onerror   = () => rej(r.error);
+    } catch(e) { rej(e); }
+  });
+  return {
+    open,
+    getAll: s => run(s,'readonly', os => os.getAll()),
+    get:    (s,id) => run(s,'readonly', os => os.get(id)),
+    add:    (s,d)  => run(s,'readwrite',os => os.add(d)),
+    put:    (s,d)  => run(s,'readwrite',os => os.put(d)),
+    del:    (s,id) => run(s,'readwrite',os => os.delete(id)),
+    clear:  s      => run(s,'readwrite',os => os.clear()),
+    getByIndex: (s, idx, val) => new Promise((res,rej) => {
+      const r = _db.transaction(s,'readonly').objectStore(s).index(idx).getAll(val);
+      r.onsuccess = () => res(r.result);
+      r.onerror   = () => rej(r.error);
+    })
+  };
+})();
+
+/* ─────────────────────────────────────────
+   UTILS
+───────────────────────────────────────── */
+const U = {
+  today() { return new Date().toISOString().split('T')[0]; },
+  last7() {
+    const d = [];
+    for (let i=6;i>=0;i--) {
+      const dt = new Date(); dt.setDate(dt.getDate()-i);
+      d.push(dt.toISOString().split('T')[0]);
+    }
+    return d;
+  },
+  fmtDate(s) {
+    if (!s) return '';
+    const d    = new Date(s+'T00:00:00');
+    const today= new Date(); today.setHours(0,0,0,0);
+    const diff = Math.round((d-today)/86400000);
+    if (diff===0) return '📅 Today';
+    if (diff===1) return '📅 Tomorrow';
+    if (diff===-1) return '📅 Yesterday';
+    if (diff<0) return `⚠️ ${-diff}d overdue`;
+    return `📅 ${d.toLocaleDateString('en',{month:'short',day:'numeric'})}`;
+  },
+  fmtTime(t) {
+    if (!t) return '';
+    const [h,m] = t.split(':').map(Number);
+    return `${h%12||12}:${String(m).padStart(2,'0')} ${h>=12?'PM':'AM'}`;
+  },
+  fmtDateShort(s) {
+    if (!s) return '';
+    return new Date(s+'T00:00:00').toLocaleDateString('en',{month:'short',day:'numeric'});
+  },
+  greeting() {
+    const h = new Date().getHours();
+    return h<12 ? 'morning' : h<17 ? 'afternoon' : 'evening';
+  },
+  isOverdue(s) {
+    if (!s) return false;
+    return new Date(s+'T23:59:59') < new Date();
+  },
+  isToday(s) { return s === this.today(); },
+  // Streak calc
+  calcStreak(logs, habitId) {
+    const done = new Set(logs.filter(l=>l.habitId===habitId&&l.completed).map(l=>l.date));
+    let streak=0;
+    const d = new Date();
+    // If today not done yet, start from yesterday
+    if (!done.has(d.toISOString().split('T')[0])) d.setDate(d.getDate()-1);
+    while(true) {
+      const s = d.toISOString().split('T')[0];
+      if (done.has(s)) { streak++; d.setDate(d.getDate()-1); }
+      else break;
+    }
+    return streak;
+  },
+  // Check if habit should run today
+  habitDueToday(freq, customDays=[]) {
+    const dow = new Date().getDay();
+    if (freq==='daily') return true;
+    if (freq==='weekdays') return dow>=1&&dow<=5;
+    if (freq==='weekends') return dow===0||dow===6;
+    if (freq==='custom') return customDays.includes(dow);
+    return true;
+  },
+  esc(s) {
+    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  },
+  playClick() {
+    try {
+      const a = new (window.AudioContext||window.webkitAudioContext)();
+      const o = a.createOscillator(), g = a.createGain();
+      o.connect(g); g.connect(a.destination);
+      o.frequency.value=600; g.gain.setValueAtTime(0.08,a.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001,a.currentTime+0.08);
+      o.start(); o.stop(a.currentTime+0.08);
+    } catch(e){}
+  },
+  playAlarm() {
+    try {
+      const a = new (window.AudioContext||window.webkitAudioContext)();
+      [0,0.3,0.6].forEach(t => {
+        const o=a.createOscillator(), g=a.createGain();
+        o.connect(g); g.connect(a.destination);
+        o.frequency.setValueAtTime(880,a.currentTime+t);
+        o.frequency.exponentialRampToValueAtTime(440,a.currentTime+t+0.2);
+        g.gain.setValueAtTime(0.25,a.currentTime+t);
+        g.gain.exponentialRampToValueAtTime(0.001,a.currentTime+t+0.28);
+        o.start(a.currentTime+t); o.stop(a.currentTime+t+0.28);
+      });
+    } catch(e){}
+  },
+  vibrate(p=[50]) { try{navigator.vibrate&&navigator.vibrate(p);}catch(e){} }
+};
+
+/* ─────────────────────────────────────────
+   TOAST
+───────────────────────────────────────── */
+function toast(msg, type='info', dur=3000) {
+  const c = document.getElementById('toast-wrap');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  const icons = {info:'ℹ️',success:'✅',error:'❌',warning:'⚠️'};
+  el.innerHTML = `<span>${icons[type]||'ℹ️'}</span><span>${U.esc(msg)}</span>`;
+  c.appendChild(el);
+  setTimeout(() => {
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 300);
+  }, dur);
+}
+
+/* ─────────────────────────────────────────
+   MODAL
+───────────────────────────────────────── */
+const Modal = {
+  _cb: null,
+  open(title, bodyHTML, confirmCb, opts={}) {
+    document.getElementById('modal-title').textContent = title;
+    document.getElementById('modal-body').innerHTML    = bodyHTML;
+    const foot = document.getElementById('modal-footer');
+    if (opts.noFooter) { foot.style.display='none'; }
+    else {
+      foot.style.display='flex';
+      document.getElementById('modal-confirm').textContent = opts.confirmText||'Save';
+      document.getElementById('modal-confirm').className   = `btn ${opts.confirmClass||'btn-primary'}`;
+    }
+    this._cb = confirmCb;
+    document.getElementById('modal-confirm').onclick = () => { if(this._cb) this._cb(); };
+    document.getElementById('modal-overlay').classList.add('open');
+    setTimeout(()=>{
+      const fi = document.querySelector('#modal-body input, #modal-body select, #modal-body textarea');
+      if(fi) fi.focus();
+    },300);
+  },
+  close() {
+    document.getElementById('modal-overlay').classList.remove('open');
+    this._cb = null;
+  },
+  handleOverlayClick(e) {
+    if (e.target === document.getElementById('modal-overlay')) this.close();
+  }
+};
+
+/* ─────────────────────────────────────────
+   CANVAS CHARTS
+───────────────────────────────────────── */
+const Charts = {
+  drawRing(canvas, pct, color='#f59e0b') {
+    const ctx = canvas.getContext('2d');
+    const cx=canvas.width/2, cy=canvas.height/2, r=cx-12;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    // Track
+    ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+    ctx.strokeStyle='rgba(255,255,255,0.06)'; ctx.lineWidth=10; ctx.stroke();
+    // Fill
+    if (pct>0) {
+      ctx.beginPath();
+      ctx.arc(cx,cy,r,-Math.PI/2, -Math.PI/2 + (Math.PI*2*pct));
+      ctx.strokeStyle=color; ctx.lineWidth=10;
+      ctx.lineCap='round'; ctx.stroke();
+    }
+    // Glow
+    if (pct>0) {
+      ctx.shadowBlur=16; ctx.shadowColor=color;
+      ctx.beginPath();
+      ctx.arc(cx,cy,r,-Math.PI/2, -Math.PI/2 + (Math.PI*2*Math.min(pct,1)));
+      ctx.strokeStyle=color; ctx.lineWidth=10; ctx.lineCap='round'; ctx.stroke();
+      ctx.shadowBlur=0;
+    }
+  },
+  drawWeekBars(container, completedSet, color='#f59e0b') {
+    container.innerHTML='';
+    const days = U.last7();
+    days.forEach(d => {
+      const done = completedSet.has(d);
+      const dayName = new Date(d+'T00:00:00').toLocaleDateString('en',{weekday:'narrow'});
+      const isToday = d===U.today();
+      const wrap = document.createElement('div');
+      wrap.className='habit-day-bar-wrap';
+      const bar = document.createElement('div');
+      bar.className='habit-day-bar';
+      bar.style.cssText=`height:${done?28:6}px;background:${done?color:'var(--border2)'};transition:height .3s;`;
+      if(isToday&&!done) bar.style.background='var(--border)';
+      const lbl = document.createElement('div');
+      lbl.className='habit-day-label';
+      lbl.style.cssText=`font-size:9px;color:${isToday?'var(--amber)':'var(--txt3)'};font-weight:${isToday?700:400}`;
+      lbl.textContent=dayName;
+      wrap.appendChild(bar);
+      wrap.appendChild(lbl);
+      container.appendChild(wrap);
+    });
+  }
+};
+
+/* ─────────────────────────────────────────
+   APP STATE
+───────────────────────────────────────── */
+const State = {
+  habits:    [],
+  habitLogs: [],
+  tasks:     [],
+  reminders: [],
+  voiceNotes:[],
+  taskFilter:'all',
+  currentTab:'home',
+  // voice
+  mediaRecorder: null,
+  audioChunks:   [],
+  recognition:   null,
+  isRecording:   false,
+  currentTranscript:'',
+  currentAudioBlob: null,
+  // reminder timers
+  reminderTimers: [],
+  // install prompt
+  deferredPrompt: null
+};
+
+/* ─────────────────────────────────────────
+   HABITS MODULE
+───────────────────────────────────────── */
+const Habits = {
+  async loadAll() {
+    State.habits    = await DB.getAll('habits');
+    State.habitLogs = await DB.getAll('habitLogs');
+  },
+
+  async toggle(habitId, date) {
+    date = date || U.today();
+    const existing = State.habitLogs.find(l=>l.habitId===habitId&&l.date===date);
+    if (existing) {
+      const updated = {...existing, completed:!existing.completed};
+      await DB.put('habitLogs', updated);
+    } else {
+      await DB.add('habitLogs', {habitId, date, completed:true});
+    }
+    await this.loadAll();
+    U.playClick(); U.vibrate([40]);
+    App.renderCurrentTab();
+    App.renderHome();
+  },
+
+  isDone(habitId, date) {
+    date = date||U.today();
+    const l = State.habitLogs.find(l=>l.habitId===habitId&&l.date===date);
+    return l?.completed||false;
+  },
+
+  getStreak(habitId) { return U.calcStreak(State.habitLogs, habitId); },
+
+  async add(data) {
+    const id = await DB.add('habits', {...data, archived:false, createdAt:new Date().toISOString()});
+    await this.loadAll();
+    toast('Habit added!','success');
+    return id;
+  },
+
+  async update(data) {
+    await DB.put('habits', data);
+    await this.loadAll();
+    toast('Habit updated!','success');
+  },
+
+  async remove(id) {
+    await DB.del('habits', id);
+    // Remove logs
+    const logsToDelete = State.habitLogs.filter(l=>l.habitId===id);
+    for (const l of logsToDelete) await DB.del('habitLogs', l.id);
+    await this.loadAll();
+    toast('Habit deleted','info');
+  },
+
+  openAddModal() {
+    const body = `
+      <div class="form-group">
+        <label class="form-label">Habit Name *</label>
+        <input id="h-name" type="text" placeholder="e.g. Meditate 10 minutes" maxlength="80">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <input id="h-desc" type="text" placeholder="Optional note" maxlength="120">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Frequency</label>
+        <select id="h-freq">
+          ${FREQ_OPTS.map(f=>`<option value="${f.val}">${f.label}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group" id="h-custom-days-wrap" style="display:none">
+        <label class="form-label">Days</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          ${DAYS.map((d,i)=>`<label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer">
+            <input type="checkbox" value="${i}" style="width:auto;accent-color:var(--amber)"> ${d}
+          </label>`).join('')}
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Color</label>
+        <div class="color-swatches" id="h-colors">
+          ${COLORS.map((c,i)=>`<div class="color-swatch ${i===0?'selected':''}" style="background:${c}" data-color="${c}" onclick="document.querySelectorAll('.color-swatch').forEach(s=>s.classList.remove('selected'));this.classList.add('selected')"></div>`).join('')}
+        </div>
+      </div>
+    `;
+    Modal.open('Add Habit', body, async () => {
+      const name = document.getElementById('h-name').value.trim();
+      if (!name) { toast('Name is required','error'); return; }
+      const freq = document.getElementById('h-freq').value;
+      const customDays = freq==='custom' ?
+        [...document.querySelectorAll('#h-custom-days-wrap input:checked')].map(e=>+e.value) : [];
+      const color = document.querySelector('.color-swatch.selected')?.dataset.color || COLORS[0];
+      await Habits.add({
+        name, desc:document.getElementById('h-desc').value.trim(),
+        freq, customDays, color
+      });
+      Modal.close();
+      App.renderTab('habits');
+    });
+    // Wire freq change
+    setTimeout(()=>{
+      const sel = document.getElementById('h-freq');
+      const cw  = document.getElementById('h-custom-days-wrap');
+      sel.onchange = () => cw.style.display = sel.value==='custom'?'block':'none';
+    },100);
+  },
+
+  openEditModal(habit) {
+    const body = `
+      <div class="form-group">
+        <label class="form-label">Habit Name *</label>
+        <input id="h-name" type="text" value="${U.esc(habit.name)}" maxlength="80">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <input id="h-desc" type="text" value="${U.esc(habit.desc||'')}" maxlength="120">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Frequency</label>
+        <select id="h-freq">
+          ${FREQ_OPTS.map(f=>`<option value="${f.val}" ${f.val===habit.freq?'selected':''}>${f.label}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group" id="h-custom-days-wrap" style="${habit.freq==='custom'?'':'display:none'}">
+        <label class="form-label">Days</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          ${DAYS.map((d,i)=>`<label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer">
+            <input type="checkbox" value="${i}" ${(habit.customDays||[]).includes(i)?'checked':''} style="width:auto;accent-color:var(--amber)"> ${d}
+          </label>`).join('')}
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Color</label>
+        <div class="color-swatches" id="h-colors">
+          ${COLORS.map((c)=>`<div class="color-swatch ${c===habit.color?'selected':''}" style="background:${c}" data-color="${c}" onclick="document.querySelectorAll('.color-swatch').forEach(s=>s.classList.remove('selected'));this.classList.add('selected')"></div>`).join('')}
+        </div>
+      </div>
+    `;
+    Modal.open('Edit Habit', body, async () => {
+      const name = document.getElementById('h-name').value.trim();
+      if (!name) { toast('Name is required','error'); return; }
+      const freq = document.getElementById('h-freq').value;
+      const customDays = freq==='custom' ?
+        [...document.querySelectorAll('#h-custom-days-wrap input:checked')].map(e=>+e.value) : [];
+      const color = document.querySelector('.color-swatch.selected')?.dataset.color || habit.color;
+      await Habits.update({
+        ...habit, name, desc:document.getElementById('h-desc').value.trim(),
+        freq, customDays, color
+      });
+      Modal.close();
+      App.renderTab('habits');
+    }, {confirmText:'Update'});
+    setTimeout(()=>{
+      const sel=document.getElementById('h-freq'), cw=document.getElementById('h-custom-days-wrap');
+      sel.onchange=()=>cw.style.display=sel.value==='custom'?'block':'none';
+    },100);
+  },
+
+  render() {
+    const c = document.getElementById('habits-container');
+    const active = State.habits.filter(h=>!h.archived);
+    if (!active.length) {
+      c.innerHTML=`<div class="empty-state"><div class="empty-icon">🔥</div><div class="empty-text">No habits yet.<br>Build your first one!</div><button class="btn btn-primary" onclick="Habits.openAddModal()">＋ Add Habit</button></div>`;
+      return;
+    }
+    c.innerHTML = active.map(h => {
+      const done   = this.isDone(h.id);
+      const streak = this.getStreak(h.id);
+      const dueToday = U.habitDueToday(h.freq||'daily', h.customDays||[]);
+      return `
+        <div class="habit-card" id="hcard-${h.id}" style="--habit-color:${h.color}">
+          <div style="position:absolute;left:0;top:0;bottom:0;width:3px;background:${h.color};border-radius:2px 0 0 2px"></div>
+          <div class="habit-card-top">
+            <div class="habit-info">
+              <div class="habit-name-row">
+                <span class="habit-name">${U.esc(h.name)}</span>
+                ${streak>0?`<span class="habit-streak-badge">🔥 ${streak}</span>`:''}
+              </div>
+              ${h.desc?`<div class="habit-desc">${U.esc(h.desc)}</div>`:''}
+            </div>
+            ${dueToday?`
+              <button class="habit-check-big ${done?'checked':''}" onclick="Habits.toggle(${h.id})" aria-label="${done?'Unmark':'Mark'} done">
+                ${done?'✓':''}
+              </button>`:'<span style="font-size:11px;color:var(--txt3);padding-top:4px">Rest day</span>'}
+          </div>
+          <div class="habit-chart-row" id="chart-${h.id}" style="height:36px"></div>
+          <div class="habit-card-footer">
+            <span class="habit-freq">${FREQ_OPTS.find(f=>f.val===h.freq)?.label||'Daily'}</span>
+            <div class="habit-actions">
+              <button class="habit-action-btn" onclick="Habits.openEditModal(${JSON.stringify(h).replace(/"/g,'&quot;')})">✏️ Edit</button>
+              <button class="habit-action-btn" onclick="Habits.confirmDelete(${h.id})" style="color:var(--red)">🗑</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+    // Draw weekly charts
+    active.forEach(h => {
+      const chartEl = document.getElementById(`chart-${h.id}`);
+      if (chartEl) {
+        const done = new Set(State.habitLogs.filter(l=>l.habitId===h.id&&l.completed).map(l=>l.date));
+        Charts.drawWeekBars(chartEl, done, h.color);
+      }
+    });
+  },
+
+  confirmDelete(id) {
+    Modal.open('Delete Habit',
+      '<p style="color:var(--txt2)">This will permanently delete this habit and all its logs. Are you sure?</p>',
+      async () => { await Habits.remove(id); Modal.close(); App.renderTab('habits'); App.renderHome(); },
+      {confirmText:'Delete', confirmClass:'btn-danger'}
+    );
+  }
+};
+
+/* ─────────────────────────────────────────
+   TASKS MODULE
+───────────────────────────────────────── */
+const Tasks = {
+  async loadAll() { State.tasks = await DB.getAll('tasks'); },
+
+  async add(data) {
+    await DB.add('tasks', {...data, completed:false, createdAt:new Date().toISOString()});
+    await this.loadAll();
+    toast('Task added!','success');
+  },
+
+  async update(data) {
+    await DB.put('tasks', data);
+    await this.loadAll();
+    toast('Task updated','success');
+  },
+
+  async toggle(id) {
+    const t = State.tasks.find(t=>t.id===id);
+    if (!t) return;
+    await DB.put('tasks', {...t, completed:!t.completed, completedAt:!t.completed?new Date().toISOString():null});
+    await this.loadAll();
+    U.playClick(); U.vibrate([40]);
+    App.renderTab('tasks');
+    App.renderHome();
+  },
+
+  async remove(id) {
+    await DB.del('tasks', id);
+    await this.loadAll();
+    toast('Task deleted','info');
+  },
+
+  filtered() {
+    const f = State.taskFilter;
+    const t = [...State.tasks].sort((a,b) => {
+      const po = {high:0,med:1,low:2};
+      const pa = po[a.priority]??1, pb = po[b.priority]??1;
+      if(pa!==pb) return pa-pb;
+      if(a.dueDate&&b.dueDate) return a.dueDate.localeCompare(b.dueDate);
+      if(a.dueDate) return -1; if(b.dueDate) return 1;
+      return 0;
+    });
+    if(f==='active') return t.filter(x=>!x.completed);
+    if(f==='done')   return t.filter(x=>x.completed);
+    if(f==='high')   return t.filter(x=>x.priority==='high');
+    if(f==='today')  return t.filter(x=>x.dueDate===U.today());
+    return t;
+  },
+
+  openAddModal(prefill='') {
+    const body = `
+      <div class="form-group">
+        <label class="form-label">Task Title *</label>
+        <input id="t-title" type="text" placeholder="What needs doing?" maxlength="120" value="${U.esc(prefill)}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <textarea id="t-notes" rows="2" placeholder="Optional details" style="resize:vertical" maxlength="500"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Due Date</label>
+          <input id="t-due" type="date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Priority</label>
+          <select id="t-priority">
+            <option value="low">🟢 Low</option>
+            <option value="med" selected>🟡 Medium</option>
+            <option value="high">🔴 High</option>
+          </select>
+        </div>
+      </div>
+    `;
+    Modal.open('Add Task', body, async () => {
+      const title = document.getElementById('t-title').value.trim();
+      if (!title) { toast('Title is required','error'); return; }
+      await Tasks.add({
+        title, notes:document.getElementById('t-notes').value.trim(),
+        dueDate:document.getElementById('t-due').value||null,
+        priority:document.getElementById('t-priority').value
+      });
+      Modal.close(); App.renderTab('tasks'); App.renderHome();
+    });
+  },
+
+  openEditModal(task) {
+    const body = `
+      <div class="form-group">
+        <label class="form-label">Task Title *</label>
+        <input id="t-title" type="text" value="${U.esc(task.title)}" maxlength="120">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <textarea id="t-notes" rows="2" style="resize:vertical" maxlength="500">${U.esc(task.notes||'')}</textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Due Date</label>
+          <input id="t-due" type="date" value="${task.dueDate||''}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Priority</label>
+          <select id="t-priority">
+            <option value="low" ${task.priority==='low'?'selected':''}>🟢 Low</option>
+            <option value="med" ${task.priority==='med'?'selected':''}>🟡 Medium</option>
+            <option value="high" ${task.priority==='high'?'selected':''}>🔴 High</option>
+          </select>
+        </div>
+      </div>
+    `;
+    Modal.open('Edit Task', body, async () => {
+      const title = document.getElementById('t-title').value.trim();
+      if (!title) { toast('Title is required','error'); return; }
+      await Tasks.update({
+        ...task, title, notes:document.getElementById('t-notes').value.trim(),
+        dueDate:document.getElementById('t-due').value||null,
+        priority:document.getElementById('t-priority').value
+      });
+      Modal.close(); App.renderTab('tasks');
+    }, {confirmText:'Update'});
+  },
+
+  render() {
+    const c = document.getElementById('tasks-container');
+    const list = this.filtered();
+    if (!list.length) {
+      const msgs = {
+        all:`<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-text">No tasks yet</div><button class="btn btn-primary" onclick="Tasks.openAddModal()">＋ Add Task</button></div>`,
+        active:`<div class="empty-state"><div class="empty-icon">🎉</div><div class="empty-text">All clear! No pending tasks</div></div>`,
+        done:`<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">No completed tasks yet</div></div>`,
+        high:`<div class="empty-state"><div class="empty-icon">🟢</div><div class="empty-text">No high-priority tasks</div></div>`,
+        today:`<div class="empty-state"><div class="empty-icon">📅</div><div class="empty-text">Nothing due today</div></div>`,
+      };
+      c.innerHTML = msgs[State.taskFilter]||msgs.all; return;
+    }
+    const priColors = {high:'var(--red)',med:'var(--orange)',low:'var(--green)'};
+    const priLabels = {high:'HIGH',med:'MED',low:'LOW'};
+    const priClass  = {high:'priority-high',med:'priority-med',low:'priority-low'};
+    c.innerHTML = list.map(t => {
+      const overdue = !t.completed && t.dueDate && U.isOverdue(t.dueDate) && t.dueDate!==U.today();
+      return `
+        <div class="task-card ${t.completed?'done':''}">
+          <button class="task-checkbox ${t.completed?'checked':''}" onclick="Tasks.toggle(${t.id})">
+            ${t.completed?'✓':''}
+          </button>
+          <div class="task-body">
+            <div class="task-title">${U.esc(t.title)}</div>
+            <div class="task-meta-row">
+              <span class="priority-badge ${priClass[t.priority]||'priority-low'}">${priLabels[t.priority]||'LOW'}</span>
+              ${t.dueDate?`<span class="due-badge ${overdue?'due-overdue':''}">${U.fmtDate(t.dueDate)}</span>`:''}
+            </div>
+            ${t.notes?`<div style="font-size:12px;color:var(--txt2);margin-top:4px">${U.esc(t.notes)}</div>`:''}
+          </div>
+          <div class="task-btns">
+            <button class="task-btn" onclick='Tasks.openEditModal(${JSON.stringify(t).replace(/'/g,"&#39;")})' title="Edit">✏️</button>
+            <button class="task-btn" onclick="Tasks.remove(${t.id});App.renderTab('tasks');App.renderHome()" title="Delete" style="color:var(--red)">🗑</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+};
+
+/* ─────────────────────────────────────────
+   REMINDERS MODULE
+───────────────────────────────────────── */
+const Reminders = {
+  async loadAll() { State.reminders = await DB.getAll('reminders'); },
+
+  async add(data) {
+    await DB.add('reminders', {...data, active:true, createdAt:new Date().toISOString()});
+    await this.loadAll();
+    this.scheduleAll();
+    toast('Reminder set!','success');
+  },
+
+  async update(data) {
+    await DB.put('reminders', data);
+    await this.loadAll();
+    this.scheduleAll();
+    toast('Reminder updated','success');
+  },
+
+  async remove(id) {
+    await DB.del('reminders', id);
+    await this.loadAll();
+    this.scheduleAll();
+    toast('Reminder deleted','info');
+  },
+
+  async toggleActive(id) {
+    const r = State.reminders.find(r=>r.id===id);
+    if (!r) return;
+    await DB.put('reminders', {...r, active:!r.active});
+    await this.loadAll();
+    this.scheduleAll();
+    App.renderTab('reminders');
+  },
+
+  scheduleAll() {
+    // Clear existing timers
+    State.reminderTimers.forEach(t=>clearTimeout(t));
+    State.reminderTimers=[];
+    State.reminders.filter(r=>r.active).forEach(r=>this.scheduleOne(r));
+  },
+
+  scheduleOne(r) {
+    const now = new Date();
+    const [h,m] = r.time.split(':').map(Number);
+    const next = new Date();
+    next.setHours(h,m,0,0);
+    if (next<=now) next.setDate(next.getDate()+1);
+    const delay = next-now;
+    const tid = setTimeout(()=>{
+      this.fire(r);
+      if(r.repeat!=='once') this.scheduleOne(r);
+    }, delay);
+    State.reminderTimers.push(tid);
+  },
+
+  fire(r) {
+    const shouldFire = (() => {
+      const dow=new Date().getDay();
+      if(!r.repeat||r.repeat==='once'||r.repeat==='daily') return true;
+      if(r.repeat==='weekdays') return dow>=1&&dow<=5;
+      if(r.repeat==='weekends') return dow===0||dow===6;
+      return true;
+    })();
+    if (!shouldFire) return;
+    U.playAlarm(); U.vibrate([300,100,300]);
+    // Try Notification API
+    if (Notification.permission==='granted') {
+      const notif = new Notification(r.title||'HabitForge Reminder', {
+        body: r.note||`Time: ${U.fmtTime(r.time)}`,
+        icon:'./icon.svg', badge:'./icon.svg',
+        vibrate:[300,100,300], tag:`reminder-${r.id}`
+      });
+      notif.onclick = () => window.focus();
+    }
+    // Toast fallback
+    toast(`🔔 ${r.title||'Reminder'} — ${U.fmtTime(r.time)}`,'warning', 8000);
+    // SW notification (in case tab is backgrounded)
+    if(navigator.serviceWorker?.controller) {
+      navigator.serviceWorker.controller.postMessage({
+        type:'SHOW_NOTIFICATION',
+        payload:{title:r.title||'HabitForge Reminder',body:r.note||U.fmtTime(r.time),tag:`r-${r.id}`}
+      });
+    }
+  },
+
+  openAddModal() {
+    const body=`
+      <div class="form-group">
+        <label class="form-label">Reminder Title *</label>
+        <input id="r-title" type="text" placeholder="e.g. Morning workout" maxlength="80">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Note</label>
+        <input id="r-note" type="text" placeholder="Optional message" maxlength="120">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Time *</label>
+          <input id="r-time" type="time">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Repeat</label>
+          <select id="r-repeat">
+            ${REPEAT_OPTS.map(o=>`<option value="${o.val}">${o.label}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+    `;
+    Modal.open('Add Reminder', body, async () => {
+      const title=document.getElementById('r-title').value.trim();
+      const time =document.getElementById('r-time').value;
+      if(!title){ toast('Title required','error'); return; }
+      if(!time) { toast('Time required','error'); return; }
+      await Reminders.add({title,note:document.getElementById('r-note').value.trim(),time,repeat:document.getElementById('r-repeat').value});
+      Modal.close(); App.renderTab('reminders');
+    });
+  },
+
+  renderNotifBanner() {
+    const w = document.getElementById('notif-banner-wrap');
+    const perm = Notification.permission;
+    if (perm==='granted') {
+      w.innerHTML=`<div class="notif-banner ok">✅ Notifications enabled — reminders will fire as scheduled</div>`;
+    } else if (perm==='denied') {
+      w.innerHTML=`<div class="notif-banner err">🚫 Notifications blocked — enable in browser settings for alarms</div>`;
+    } else {
+      w.innerHTML=`<div class="notif-banner warn" style="cursor:pointer" onclick="App.requestNotifPerm()">⚠️ Tap to enable notifications for reminders</div>`;
+    }
+  },
+
+  render() {
+    this.renderNotifBanner();
+    const c=document.getElementById('reminders-container');
+    if(!State.reminders.length){
+      c.innerHTML=`<div class="empty-state"><div class="empty-icon">🔔</div><div class="empty-text">No reminders yet</div><button class="btn btn-primary" onclick="Reminders.openAddModal()">＋ Set Reminder</button></div>`;
+      return;
+    }
+    c.innerHTML=State.reminders.sort((a,b)=>a.time.localeCompare(b.time)).map(r=>`
+      <div class="reminder-card" style="${!r.active?'opacity:.5':''}">
+        <div>
+          <div class="reminder-time">
+            ${U.fmtTime(r.time).replace(/( AM| PM)/,'')}
+            <span class="reminder-ampm">${U.fmtTime(r.time).slice(-2)}</span>
+          </div>
+        </div>
+        <div class="reminder-info">
+          <div class="reminder-title">${U.esc(r.title||'Reminder')}</div>
+          <div class="reminder-repeat">${REPEAT_OPTS.find(o=>o.val===r.repeat)?.label||'Once'}</div>
+          ${r.note?`<div style="font-size:12px;color:var(--txt3);margin-top:2px">${U.esc(r.note)}</div>`:''}
+        </div>
+        <div class="reminder-actions">
+          <div class="toggle-wrap ${r.active?'on':''}" onclick="Reminders.toggleActive(${r.id})" title="${r.active?'Disable':'Enable'}"></div>
+          <button class="task-btn" onclick="Reminders.remove(${r.id});App.renderTab('reminders')" style="color:var(--red)">🗑</button>
+        </div>
+      </div>
+    `).join('');
+  }
+};
+
+/* ─────────────────────────────────────────
+   VOICE MODULE
+───────────────────────────────────────── */
+const Voice = {
+  async loadAll() { State.voiceNotes = await DB.getAll('voiceNotes'); },
+
+  async startRecording() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus'
+                     : MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm'
+                     : MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '';
+      State.mediaRecorder = new MediaRecorder(stream, mimeType?{mimeType}:{});
+      State.audioChunks = [];
+      State.mediaRecorder.ondataavailable = e => { if(e.data.size>0) State.audioChunks.push(e.data); };
+      State.mediaRecorder.onstop = () => {
+        const blob = new Blob(State.audioChunks, {type: State.mediaRecorder.mimeType||'audio/webm'});
+        State.currentAudioBlob = blob;
+        stream.getTracks().forEach(t=>t.stop());
+        this.onRecordingDone();
+      };
+      State.mediaRecorder.start(100);
+      State.isRecording = true;
+      this.startSpeechRecognition();
+      this.updateUI();
+    } catch(e) {
+      toast('Microphone access denied','error');
+      console.error(e);
+    }
+  },
+
+  stopRecording() {
+    if (State.mediaRecorder?.state!=='inactive') State.mediaRecorder.stop();
+    if (State.recognition) { try{State.recognition.stop();}catch(e){} }
+    State.isRecording = false;
+    this.updateUI('processing');
+  },
+
+  startSpeechRecognition() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return;
+    State.recognition = new SR();
+    State.recognition.continuous = true;
+    State.recognition.interimResults = true;
+    State.recognition.lang = navigator.language||'en-US';
+    State.currentTranscript='';
+    State.recognition.onresult = e => {
+      let t='';
+      for(let i=0;i<e.results.length;i++) t+=e.results[i][0].transcript;
+      State.currentTranscript=t;
+      const el=document.getElementById('transcript-text');
+      if(el) el.innerHTML=`<span>${U.esc(t)}</span><span style="color:var(--txt3)">…</span>`;
+    };
+    State.recognition.onerror = e => console.log('SR error',e.error);
+    try { State.recognition.start(); } catch(e) {}
+  },
+
+  onRecordingDone() {
+    const el=document.getElementById('transcript-text');
+    if(State.currentTranscript) {
+      if(el) el.innerHTML=`<span>${U.esc(State.currentTranscript)}</span>`;
+    } else {
+      if(el) el.innerHTML=`<span class="transcript-placeholder">No transcript — voice note recorded as audio only</span>`;
+    }
+    document.getElementById('voice-btns').style.display='flex';
+    this.updateUI('done');
+  },
+
+  updateUI(state='idle') {
+    const orb=document.getElementById('voice-orb');
+    const status=document.getElementById('voice-status');
+    const wave=document.getElementById('waveform');
+    orb.className='voice-orb';
+    if(State.isRecording) {
+      orb.classList.add('recording');
+      document.getElementById('btn-mic').textContent='⏹️';
+      if(status) status.textContent='Recording… Tap to stop';
+      if(wave) wave.classList.add('active');
+    } else if(state==='processing') {
+      orb.classList.add('processing');
+      document.getElementById('btn-mic').textContent='⏳';
+      if(status) status.textContent='Processing…';
+      if(wave) wave.classList.remove('active');
+    } else {
+      document.getElementById('btn-mic').textContent='🎤';
+      if(state==='done') {
+        if(status) status.textContent='Recording complete — save or add to app';
+      } else {
+        if(status) status.textContent='Tap the mic to begin';
+        document.getElementById('voice-btns').style.display='none';
+        const el=document.getElementById('transcript-text');
+        if(el) el.innerHTML=`<span class="transcript-placeholder">Your speech will appear here…</span>`;
+      }
+      if(wave) wave.classList.remove('active');
+    }
+  },
+
+  async saveNote() {
+    if(!State.currentAudioBlob && !State.currentTranscript) { toast('Nothing to save','error'); return; }
+    const id=await DB.add('voiceNotes',{
+      title: State.currentTranscript ? State.currentTranscript.slice(0,50)+'…' : 'Voice Note '+new Date().toLocaleTimeString(),
+      transcript:State.currentTranscript||'',
+      audioBlob:State.currentAudioBlob||null,
+      mimeType:State.mediaRecorder?.mimeType||'audio/webm',
+      createdAt:new Date().toISOString()
+    });
+    await this.loadAll();
+    State.currentTranscript=''; State.currentAudioBlob=null;
+    this.updateUI('idle');
+    toast('Voice note saved!','success');
+    this.renderNotes();
+  },
+
+  saveAsTask() {
+    if(!State.currentTranscript){ toast('Speak something first','error'); return; }
+    Tasks.openAddModal(State.currentTranscript);
+    App.switchTab('tasks');
+  },
+
+  saveAsHabit() {
+    if(!State.currentTranscript){ toast('Speak something first','error'); return; }
+    Habits.openAddModal();
+    setTimeout(()=>{
+      const i=document.getElementById('h-name');
+      if(i) i.value=State.currentTranscript.slice(0,80);
+    },300);
+    App.switchTab('habits');
+  },
+
+  clearRecording() {
+    State.currentTranscript=''; State.currentAudioBlob=null;
+    this.updateUI('idle');
+  },
+
+  async deleteNote(id) {
+    await DB.del('voiceNotes',id);
+    await this.loadAll();
+    this.renderNotes();
+    toast('Note deleted','info');
+  },
+
+  renderNotes() {
+    const c=document.getElementById('vnotes-container');
+    if(!State.voiceNotes.length){
+      c.innerHTML=`<div class="empty-state"><div class="empty-icon">🎙️</div><div class="empty-text">No voice notes yet</div></div>`;
+      return;
+    }
+    c.innerHTML=[...State.voiceNotes].reverse().map(n=>{
+      const audioURL = n.audioBlob ? URL.createObjectURL(n.audioBlob) : null;
+      const dt = new Date(n.createdAt).toLocaleString('en',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+      return `
+        <div class="vnote-card">
+          <div class="vnote-top">
+            <div class="vnote-icon">🎙️</div>
+            <div class="vnote-body">
+              <div class="vnote-title">${U.esc(n.title)}</div>
+              ${n.transcript?`<div class="vnote-transcript">${U.esc(n.transcript)}</div>`:''}
+              <div class="vnote-date">${dt}</div>
+            </div>
+          </div>
+          ${audioURL?`<audio controls class="vnote-audio" src="${audioURL}" preload="none"></audio>`:''}
+          <div class="vnote-actions">
+            <button class="btn btn-secondary btn-sm" onclick="Tasks.openAddModal('${U.esc(n.transcript||n.title)}');App.switchTab('tasks')">➕ Task</button>
+            <button class="btn btn-ghost btn-sm" onclick="Voice.deleteNote(${n.id})" style="color:var(--red)">🗑 Delete</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+};
+
+/* ─────────────────────────────────────────
+   MAIN APP CONTROLLER
+───────────────────────────────────────── */
+const App = {
+  async init() {
+    // Register SW
+    if ('serviceWorker' in navigator) {
+      try {
+        await navigator.serviceWorker.register('./sw.js');
+      } catch(e) { console.log('SW reg failed', e); }
+    }
+    // Init DB
+    await DB.open();
+    // Load all data
+    await Promise.all([Habits.loadAll(), Tasks.loadAll(), Reminders.loadAll(), Voice.loadAll()]);
+    // Setup UI
+    this.setupNav();
+    this.setupTheme();
+    this.setupPWAInstall();
+    this.renderHome();
+    this.renderTab('home');
+    Reminders.scheduleAll();
+    this.updateSettings();
+    // Handle URL hash for shortcuts
+    const hash = location.hash.slice(1);
+    if (['habits','tasks','reminders','voice','settings'].includes(hash)) this.switchTab(hash);
+    // Hide splash
+    setTimeout(() => {
+      const splash = document.getElementById('splash');
+      splash.classList.add('out');
+      setTimeout(()=>splash.style.display='none', 500);
+    }, 1600);
+    // Setup voice btn
+    document.getElementById('btn-mic').onclick = () => {
+      if (State.isRecording) Voice.stopRecording();
+      else Voice.startRecording();
+    };
+    document.getElementById('btn-voice-clear').onclick = () => Voice.clearRecording();
+    document.getElementById('btn-voice-save').onclick  = () => Voice.saveNote();
+    document.getElementById('btn-voice-task').onclick  = () => Voice.saveAsTask();
+    document.getElementById('btn-voice-habit').onclick = () => Voice.saveAsHabit();
+    // Add buttons
+    document.getElementById('btn-add-habit').onclick    = () => Habits.openAddModal();
+    document.getElementById('btn-add-task').onclick     = () => Tasks.openAddModal();
+    document.getElementById('btn-add-reminder').onclick = () => Reminders.openAddModal();
+    // Notif request btn
+    document.getElementById('btn-notif-req').onclick = () => this.requestNotifPerm();
+    // Task filters
+    document.getElementById('task-filters').addEventListener('click', e => {
+      const btn=e.target.closest('[data-f]');
+      if(!btn) return;
+      document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      State.taskFilter=btn.dataset.f;
+      Tasks.render();
+    });
+    // Theme btn
+    document.getElementById('btn-theme').onclick = () => this.toggleTheme();
+    // Update greeting every minute
+    setInterval(()=>this.updateHomeGreeting(), 60000);
+    // Check reminders every minute
+    setInterval(()=>Reminders.scheduleAll(), 60000);
+  },
+
+  setupNav() {
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        U.playClick();
+        this.switchTab(btn.dataset.tab);
+      });
+    });
+  },
+
+  switchTab(tab) {
+    State.currentTab = tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`tab-${tab}`)?.classList.add('active');
+    document.querySelector(`.nav-btn[data-tab="${tab}"]`)?.classList.add('active');
+    document.getElementById('main').scrollTop=0;
+    this.renderTab(tab);
+  },
+
+  renderTab(tab) {
+    switch(tab) {
+      case 'home':      this.renderHome();   break;
+      case 'habits':    Habits.render();     break;
+      case 'tasks':     Tasks.render();      break;
+      case 'reminders': Reminders.render();  break;
+      case 'voice':     Voice.renderNotes(); break;
+      case 'settings':  this.updateSettings(); break;
+    }
+  },
+
+  renderCurrentTab() { this.renderTab(State.currentTab); },
+
+  renderHome() {
+    // Date & greeting
+    document.getElementById('home-date').textContent =
+      new Date().toLocaleDateString('en',{weekday:'long',month:'long',day:'numeric'}).toUpperCase();
+    this.updateHomeGreeting();
+    // Stats
+    const activeHabits = State.habits.filter(h=>!h.archived);
+    const doneToday    = activeHabits.filter(h=>Habits.isDone(h.id)).length;
+    const total        = activeHabits.filter(h=>U.habitDueToday(h.freq,h.customDays)).length;
+    const pct          = total>0 ? doneToday/total : 0;
+    document.getElementById('stat-habits').textContent = `${doneToday}/${total}`;
+    const tasksDue = State.tasks.filter(t=>!t.completed&&(t.dueDate===U.today()||(!t.dueDate))).length;
+    document.getElementById('stat-tasks').textContent = tasksDue;
+    const bestStreak = activeHabits.reduce((max,h)=>Math.max(max,Habits.getStreak(h.id)),0);
+    document.getElementById('stat-streak').textContent = bestStreak+'🔥';
+    // Ring chart
+    const ring = document.getElementById('ring-canvas');
+    Charts.drawRing(ring, pct);
+    document.getElementById('ring-pct').textContent = Math.round(pct*100)+'%';
+    // Home habits
+    const hc = document.getElementById('home-habits');
+    const dueHabits = activeHabits.filter(h=>U.habitDueToday(h.freq,h.customDays));
+    if(!dueHabits.length) {
+      hc.innerHTML=`<div class="empty-state" style="padding:20px"><div class="empty-icon">😴</div><div class="empty-text">Rest day or no habits yet</div></div>`;
+    } else {
+      hc.innerHTML=dueHabits.map(h=>{
+        const done=Habits.isDone(h.id), streak=Habits.getStreak(h.id);
+        return `
+          <div class="habit-quick ${done?'done':''}">
+            <div class="habit-color-dot" style="background:${h.color}"></div>
+            <div class="habit-quick-name">${U.esc(h.name)}</div>
+            ${streak>0?`<span class="habit-quick-streak">🔥${streak}</span>`:''}
+            <button class="habit-check ${done?'checked':''}" onclick="Habits.toggle(${h.id})">${done?'✓':''}</button>
+          </div>
+        `;
+      }).join('');
+    }
+    // Home tasks (top 5)
+    const tc=document.getElementById('home-tasks');
+    const upcoming=[...State.tasks].filter(t=>!t.completed)
+      .sort((a,b)=>{
+        const po={high:0,med:1,low:2};
+        return (po[a.priority]??1)-(po[b.priority]??1);
+      }).slice(0,5);
+    if(!upcoming.length) {
+      tc.innerHTML=`<div class="empty-state" style="padding:20px"><div class="empty-icon">🎉</div><div class="empty-text">All tasks done!</div></div>`;
+    } else {
+      const pc={high:'var(--red)',med:'var(--orange)',low:'var(--green)'};
+      tc.innerHTML=upcoming.map(t=>`
+        <div class="task-quick">
+          <div class="priority-dot" style="background:${pc[t.priority]||'var(--green)'}"></div>
+          <div class="task-quick-name">${U.esc(t.title)}</div>
+          ${t.dueDate?`<span class="task-quick-due">${U.fmtDate(t.dueDate)}</span>`:''}
+        </div>
+      `).join('');
+    }
+  },
+
+  updateHomeGreeting() {
+    const el=document.getElementById('home-greeting-word');
+    if(el){
+      const h=new Date().getHours();
+      const words={morning:['Champion','Warrior','Builder','Achiever'],afternoon:['Legend','Master','Focus'],evening:['Champion','Winner','Hero']};
+      const period=h<12?'morning':h<17?'afternoon':'evening';
+      const arr=words[period];
+      el.textContent=arr[Math.floor(Date.now()/86400000)%arr.length];
+    }
+    const d=document.getElementById('home-date');
+    if(d) d.textContent=new Date().toLocaleDateString('en',{weekday:'long',month:'long',day:'numeric'}).toUpperCase();
+  },
+
+  setupTheme() {
+    const saved=localStorage.getItem('hf-theme')||'dark';
+    document.documentElement.dataset.theme=saved;
+    document.getElementById('theme-toggle').classList.toggle('on',saved==='dark');
+    document.getElementById('btn-theme').textContent=saved==='dark'?'☀️':'🌙';
+    document.getElementById('meta-theme').content=saved==='dark'?'#0b0b0b':'#f0ede8';
+  },
+
+  toggleTheme() {
+    const cur=document.documentElement.dataset.theme;
+    const next=cur==='dark'?'light':'dark';
+    document.documentElement.dataset.theme=next;
+    localStorage.setItem('hf-theme',next);
+    document.getElementById('theme-toggle').classList.toggle('on',next==='dark');
+    document.getElementById('btn-theme').textContent=next==='dark'?'☀️':'🌙';
+    document.getElementById('meta-theme').content=next==='dark'?'#0b0b0b':'#f0ede8';
+  },
+
+  async requestNotifPerm() {
+    if (!('Notification' in window)) { toast('Notifications not supported','error'); return; }
+    const perm=await Notification.requestPermission();
+    if(perm==='granted') {
+      toast('Notifications enabled!','success');
+      new Notification('HabitForge',{body:'🔥 Notifications are active!',icon:'./icon.svg'});
+    } else {
+      toast('Permission denied — enable in browser settings','error');
+    }
+    this.updateSettings();
+    if(document.getElementById('tab-reminders').classList.contains('active')) Reminders.render();
+  },
+
+  updateSettings() {
+    document.getElementById('notif-perm-status').textContent = Notification.permission||'unknown';
+    document.getElementById('pwa-status').textContent = window.matchMedia('(display-mode: standalone)').matches ? '✅ Installed' : '❌ Not installed';
+    document.getElementById('offline-status').textContent = navigator.onLine ? '🟢 Online' : '🔴 Offline';
+    // Storage estimate
+    if(navigator.storage?.estimate) {
+      navigator.storage.estimate().then(({usage,quota})=>{
+        const mb=(usage/1024/1024).toFixed(2);
+        const el=document.getElementById('storage-used');
+        if(el) el.textContent=`${mb} MB used`;
+      });
+    }
+  },
+
+  async exportData() {
+    const data = {
+      _meta:{exported:new Date().toISOString(), version:'1.0.0', app:'HabitForge'},
+      habits: State.habits,
+      habitLogs: State.habitLogs,
+      tasks: State.tasks,
+      reminders: State.reminders,
+      voiceNotes: State.voiceNotes.map(n=>({...n, audioBlob:null})) // blobs can't serialize
+    };
+    const json = JSON.stringify(data, null, 2);
+    const blob = new Blob([json],{type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `habitforge-backup-${U.today()}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast('Data exported!','success');
+  },
+
+  async importData(e) {
+    const file=e.target.files[0];
+    if(!file){return;}
+    try {
+      const text=await file.text();
+      const data=JSON.parse(text);
+      if(!data.habits && !data.tasks){ toast('Invalid backup file','error'); return; }
+      Modal.open('Import Data',
+        `<p style="color:var(--txt2)">This will <strong style="color:var(--red)">replace all current data</strong> with the imported backup. Continue?</p>
+         <div style="margin-top:8px;font-size:12px;color:var(--txt3)">
+           ${data.habits?.length||0} habits · ${data.tasks?.length||0} tasks · ${data.reminders?.length||0} reminders
+         </div>`,
+        async () => {
+          if(data.habits)    { await DB.clear('habits');    for(const h of data.habits)    await DB.add('habits',h);    }
+          if(data.habitLogs) { await DB.clear('habitLogs'); for(const l of data.habitLogs) await DB.add('habitLogs',l); }
+          if(data.tasks)     { await DB.clear('tasks');     for(const t of data.tasks)     await DB.add('tasks',t);     }
+          if(data.reminders) { await DB.clear('reminders'); for(const r of data.reminders) await DB.add('reminders',r);}
+          await Promise.all([Habits.loadAll(),Tasks.loadAll(),Reminders.loadAll()]);
+          Modal.close();
+          this.renderHome();
+          toast('Data imported successfully!','success');
+        }, {confirmText:'Import & Replace', confirmClass:'btn-danger'}
+      );
+    } catch(err) { toast('Failed to parse file','error'); }
+    e.target.value=''; // reset
+  },
+
+  clearAllData() {
+    Modal.open('Clear All Data',
+      `<p style="color:var(--txt2)">This will permanently delete <strong style="color:var(--red)">ALL</strong> your habits, tasks, reminders, and voice notes.</p>
+       <p style="margin-top:8px;font-size:13px;color:var(--txt3)">Consider exporting a backup first.</p>`,
+      async () => {
+        await Promise.all(['habits','habitLogs','tasks','reminders','voiceNotes'].map(s=>DB.clear(s)));
+        State.habits=[]; State.habitLogs=[]; State.tasks=[]; State.reminders=[]; State.voiceNotes=[];
+        Modal.close();
+        this.renderHome();
+        App.renderTab(State.currentTab);
+        toast('All data cleared','info');
+      }, {confirmText:'Delete Everything', confirmClass:'btn-danger'}
+    );
+  },
+
+  setupPWAInstall() {
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      State.deferredPrompt = e;
+      document.getElementById('install-banner').classList.remove('hidden');
+    });
+    document.getElementById('btn-install').onclick = async () => {
+      if (!State.deferredPrompt) return;
+      State.deferredPrompt.prompt();
+      const {outcome} = await State.deferredPrompt.userChoice;
+      State.deferredPrompt=null;
+      document.getElementById('install-banner').classList.add('hidden');
+      if(outcome==='accepted') toast('HabitForge installed!','success');
+    };
+    window.addEventListener('appinstalled', () => {
+      document.getElementById('install-banner').classList.add('hidden');
+      toast('App installed successfully!','success');
+    });
+  }
+};
+
+/* ─────────────────────────────────────────
+   INIT
+───────────────────────────────────────── */
+window.addEventListener('DOMContentLoaded', () => App.init().catch(console.error));
+window.addEventListener('online',  () => { toast('Back online','success',2000); App.updateSettings(); });
+window.addEventListener('offline', () => { toast('You are offline — all features still work!','info',3000); App.updateSettings(); });
+window.addEventListener('hashchange', () => {
+  const hash=location.hash.slice(1);
+  if(['home','habits','tasks','reminders','voice','settings'].includes(hash)) App.switchTab(hash);
+});
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if(e.key==='Escape') Modal.close();
+});
+</script>
+</body>
+</html>

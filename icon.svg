@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="flameGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%"   stop-color="#92400e"/>
+      <stop offset="40%"  stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#fde68a"/>
+    </linearGradient>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%"   stop-color="#111111"/>
+      <stop offset="100%" stop-color="#1f1f1f"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="512" height="512" rx="96" fill="url(#bgGrad)"/>
+
+  <!-- Outer glow ring -->
+  <circle cx="256" cy="256" r="210" fill="none" stroke="#f59e0b" stroke-width="6" opacity="0.18"/>
+
+  <!-- Flame outer -->
+  <path d="M256,96
+    C226,140 180,168 172,220
+    C162,280 196,312 216,332
+    C208,308 214,284 232,268
+    C228,296 240,320 256,336
+    C272,320 284,296 280,268
+    C298,284 304,308 296,332
+    C316,312 350,280 340,220
+    C332,168 286,140 256,96Z"
+    fill="url(#flameGrad)"/>
+
+  <!-- Flame inner highlight -->
+  <path d="M256,168
+    C242,192 224,208 222,236
+    C220,260 234,278 244,290
+    C240,274 246,260 256,252
+    C266,260 272,274 268,290
+    C278,278 292,260 290,236
+    C288,208 270,192 256,168Z"
+    fill="#fde68a" opacity="0.85"/>
+
+  <!-- Chain link left -->
+  <rect x="136" y="360" width="80" height="36" rx="18" fill="none" stroke="#f59e0b" stroke-width="10"/>
+  <!-- Chain link right -->
+  <rect x="296" y="360" width="80" height="36" rx="18" fill="none" stroke="#f59e0b" stroke-width="10"/>
+  <!-- Chain connector -->
+  <rect x="196" y="368" width="120" height="20" rx="10" fill="#f59e0b"/>
+
+  <!-- Ambient glow bottom -->
+  <ellipse cx="256" cy="430" rx="140" ry="24" fill="#f59e0b" opacity="0.08"/>
+</svg>
